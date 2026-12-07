@@ -1226,8 +1226,8 @@ function startParry(f){if(!canAct(f)||f.sta<4)return false;f.sta-=4;f.state='par
 function doParry(a,b){if(b.isMe&&!(BT.o&&BT.o.pvp))evAdd('parry');a.state='stun';a.t=0;a.stunT=44+(b.pt==='mnd'?16:0);a.trail=[];a.hitN=99;if(a.isMe)BT.want=null;else if(BT.o.pvp)BT.want2=null;
  b.state='idle';b.t=0;b.ki=Math.min(100,b.ki+12);b.sta=Math.min(b.staMax,b.sta+14);
  spark(b.x+b.face*16,fy(b)-60,'#7fd3ff',1);BT.hitstop=9;BT.zoom=1.1;BT.shake=4;chime();pop('さばき！',b.x,fy(b)-150,'#7fd3ff',34);pop('ぴよぴよ…',a.x,fy(a)-170,'#ffd84a',22)}
-function playerIn(f,sel){const two=sel===2,k=two?BT.keys2:BT.keys,p=two?BT.pk2:BT.pk,K=n=>k[n]||p[n];
- if(two){if(BT.want2&&canAct(f)){startMv(f,BT.want2);BT.want2=null}}else if(BT.want&&canAct(f)){startMv(f,BT.want);BT.want=null}
+function playerIn(f,sel){const W=BT.S||BT,two=sel===2,k=BT.S?(two?W.k2:W.k1):(two?BT.keys2:BT.keys),p=BT.S?{}:(two?BT.pk2:BT.pk),K=n=>k[n]||p[n];
+ if(two){if(W.want2&&canAct(f)){startMv(f,W.want2);W.want2=null}}else if(W.want&&canAct(f)){startMv(f,W.want);W.want=null}
  if(!canAct(f))return;
  if(K('p')){if(!f.pH){f.pH=1;startParry(f)}return}else f.pH=0;
  if(K('u')||K('d')){f.state='guard';f.gl=K('u')?'high':'low';return}
@@ -1250,7 +1250,7 @@ function aiIn(e,p){
 }
 function finish(winner,how){if(BT.done)return;BT.done=true;BT.winner=winner;BT.how=how;winner.state='win';const l=winner===BT.me?BT.en:BT.me;if(l.state!=='down'){l.state='down';l.t=0;l.downT=9999}BT.slow=50;
  setTimeout(winner===BT.me?fanfareS:failS,300);setTimeout(()=>speakJa((winner===BT.me?'白':'赤')+'、勝ち'),1400);setTimeout(()=>{if(typeof sayV==='function')sayV(winner.d.vid,'osu')},900)}
-function tick(){
+function tick(){if(BT.net&&!netGate())return;
  if(BT.hitstop>0){BT.hitstop--;return}
  BT.sub+=BT.slow>0?.35:1;if(BT.slow>0)BT.slow--;
  while(BT&&BT.sub>=1){BT.sub-=1;step()}
@@ -1277,7 +1277,7 @@ function step(){const {me,en}=BT;
   return}
  if(BT.done){BT.doneT++;if(BT.doneT===150)closeFight();return}
  if(BT.ref){refStep();return}
- pollPad();if(BT.o.pvp){playerIn(me,1);playerIn(en,2)}else{playerIn(me);aiIn(en,me)}stepF(me,en);stepF(en,me);
+ if(BT.net)netPad();else pollPad();if(BT.o.pvp){playerIn(me,1);playerIn(en,2)}else{playerIn(me);aiIn(en,me)}stepF(me,en);stepF(en,me);
  if(--BT.timer<=0){const hm=me.hp/me.max,he=en.hp/en.max;
   if(BT.ext){const w=hm>=he?me:en;pop('判定！',300,150,'#ffffff',44);finish(w,'判定')}
   else if(me.waza!==en.waza){const w=me.waza<en.waza?me:en;pop('技ありで判定！',300,150,'#ffd84a',40);finish(w,'判定')}
@@ -2724,6 +2724,7 @@ function vTitle(){
    <button class="btn" data-a="go" data-v="kumite">組手モード（操作して戦う）</button>
    <button class="btn main" data-a="go" data-v="arcade">ひとりで対戦（アーケード）<span class="small" style="margin-left:8px;font-family:var(--body)">勝つとキャラが増える</span></button>
    <button class="btn" data-a="go" data-v="pvp">2人対戦（1P vs 2P）</button>
+    <button class="btn" data-a="netgo">通信対戦（ともだちと）</button>
    <button class="btn" data-a="go" data-v="roster">選手名鑑（${G.roster.length}人）</button>
    <button class="btn" data-a="help">遊び方</button>
    <button class="btn" data-a="xfer">セーブの引き継ぎ</button>
@@ -2841,6 +2842,161 @@ function vPvp(){const ids=pvList();if(!ids.includes(PV.a))PV.a=ids[0];if(!ids.in
   <div class="panel small">強さ：${[[45,'やさしい'],[70,'ふつう'],[95,'つよい'],[120,'最強'],[0,'育成のまま']].map(([v,n])=>`<button class="btn sm${PV.pw===v?' main':''}" data-a="pvw" data-v="${v}">${n}</button>`).join(' ')}</div>
   <div class="panel small">対戦の画面：<button class="btn sm${PV.land?' main':''}" data-a="pvland" data-v="1">横画面（ならんで）</button> <button class="btn sm${PV.land?'':' main'}" data-a="pvland" data-v="0">縦画面（向かい合い）</button><div class="mute" style="margin-top:4px">横画面は、左に1P・右に2Pのボタンが出ます。スマホやタブレットを縦に持っているときは、画面が自動で横向きに回ります（端末を横にすると、まっすぐになります）。</div></div>
   <div class="menu"><button class="btn main" data-a="pvgo">対戦スタート！</button></div>`}
+/*NET-BEGIN 通信対戦(合言葉4桁・PeerJS・入力交換ロックステップ) */
+const NET={ver:'n1',peer:null,conn:null,side:0,code:'',st:'menu',msg:'',my:null,rem:null,myR:0,remR:0,pw:70,recv:{},log:{},sig:null,rsig:null,tries:0,rq:null,rtt:null,pt:0};
+const NETV=()=>NET.ver+':'+Object.keys(C).length+':'+Object.keys(MV).length;
+const netOk=id=>typeof id==='string'&&!!C[id]&&!!ART[id]&&!C[id].hide&&!!C[id].n;
+const netIds=()=>pvIds().filter(netOk);
+const netUI=()=>{if(G.screen==='net')render()};
+const NET_PW=[45,70,95,120];
+function netLoad(){return new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='lib/peerjs.min.js';s.onload=ok;s.onerror=()=>ng(new Error('peerjs'));document.head.appendChild(s)})}
+function netClose(){if(NET.pt){clearInterval(NET.pt);NET.pt=0}NET.rtt=null;try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;NET.peer=null}
+function netReset(st){netClose();Object.assign(NET,{side:0,code:'',st:st||'menu',msg:'',my:null,rem:null,myR:0,remR:0,recv:{},log:{},sig:null,rsig:null,tries:0,rq:null})}
+function netSend(o){try{if(NET.conn&&NET.conn.open)NET.conn.send(o)}catch(e){}}
+function netRng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function netHashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function netUnpack(b){return{l:b&1,r:(b>>1)&1,u:(b>>2)&1,d:(b>>3)&1,p:(b>>4)&1,g:0}}
+function netFail0(m){NET.msg=m;NET.st='menu';netClose();netUI()}
+async function netHostGo(){
+  netReset('wait');NET.side=1;NET.st='conn';netUI();
+  try{await netLoad()}catch(e){return netFail0('つうしんの じゅんびが できなかったよ（ネットを たしかめてね）')}
+  const mk=()=>{
+    NET.code=String(Math.floor(Math.random()*10000)).padStart(4,'0');
+    const p=new Peer('ksosu-'+NET.code,{debug:0});NET.peer=p;
+    p.on('open',()=>{NET.st='wait';netUI()});
+    p.on('error',e=>{if(e&&e.type==='unavailable-id'&&++NET.tries<6){try{p.destroy()}catch(_){}mk()}else netFail0('つうしんエラー（'+(e&&e.type)+'）')});
+    p.on('connection',c=>{if(NET.conn){try{c.close()}catch(_){}return}NET.conn=c;netWire(c)});
+  };mk();
+}
+async function netJoinGo(code){
+  code=String(code||'').trim();
+  if(!/^\d{4}$/.test(code)){NET.msg='4けたの すうじを いれてね';return netUI()}
+  netReset('conn');NET.side=2;NET.code=code;NET.st='conn';netUI();
+  try{await netLoad()}catch(e){return netFail0('つうしんの じゅんびが できなかったよ（ネットを たしかめてね）')}
+  const p=new Peer({debug:0});NET.peer=p;
+  const to=setTimeout(()=>{if(NET.st==='conn')netFail0('つながらなかったよ。すうじを たしかめてね')},15000);
+  p.on('error',e=>{clearTimeout(to);netFail0(e&&e.type==='peer-unavailable'?'その すうじの ともだちが みつからないよ':'つうしんエラー（'+(e&&e.type)+'）')});
+  p.on('open',()=>{const c=p.connect('ksosu-'+code,{reliable:true,serialization:'json'});NET.conn=c;netWire(c)});
+}
+function netWire(c){
+  const go=()=>{if(!NET.pt)NET.pt=setInterval(()=>netSend({t:'ping',ts:performance.now()}),1000);netSend({t:'hi',v:NETV()});NET.st='lobby';NET.my=NET.my||netIds()[0];netSend({t:'pick',id:NET.my});netSend({t:'pw',v:NET.pw});netUI()};
+  if(c.open)go();else c.on('open',go);
+  c.on('data',netData);c.on('close',netGone);c.on('error',()=>netGone());
+}
+function netGone(){
+  if(NET.st==='menu'&&!NET.conn)return;
+  if(BT&&BT.net){NET.rq='あいてとの つうしんが きれたよ';NET.hard=1;closeFight()}
+  else{NET.msg='あいてとの つうしんが きれたよ';NET.st='menu';netClose();netUI()}
+}
+function netData(d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='in'){const f=d.f;if(Number.isInteger(f)&&f>=0&&f<1e7&&Number.isInteger(d.k)&&d.k>=0&&d.k<32&&(d.w===''||d.w==null||(typeof d.w==='string'&&MV[d.w])))NET.recv[f]={f,k:d.k,w:d.w||''};return}
+  if(d.t==='ping'){if(typeof d.ts==='number')netSend({t:'pong',ts:d.ts});return}
+  if(d.t==='pong'){if(typeof d.ts==='number'){const r=performance.now()-d.ts;if(r>0&&r<5000){NET.rtt=NET.rtt==null?r:NET.rtt*.7+r*.3;if(NET.st==='lobby')netUI()}}return}
+  if(d.t==='hi'){if(d.v!==NETV()){NET.msg='ゲームの ばんが ちがうよ。ふたりとも ページを ひらきなおしてね';NET.st='menu';netClose();netUI()}return}
+  if(d.t==='pick'){if(netOk(d.id)){NET.rem=d.id;NET.remR=0;netUI()}return}
+  if(d.t==='pw'){if(NET_PW.includes(d.v)){NET.pw=d.v;netUI()}return}
+  if(d.t==='ready'){NET.remR=d.on?1:0;netUI();netMaybeStart();return}
+  if(d.t==='start'){if(NET.side===2&&NET.st==='lobby'&&netOk(d.a)&&netOk(d.b)&&Number.isInteger(d.seed)&&NET_PW.includes(d.pw))netBegin(d.a,d.b,d.pw,d.seed,Number.isInteger(d.D)&&d.D>=3&&d.D<=16?d.D:5);return}
+  if(d.t==='sig'){NET.rsig=d.s;netCheckSig();return}
+  if(d.t==='quit'){if(BT&&BT.net){NET.rq='あいてが やめたよ';closeFight()}return}
+}
+function netMaybeStart(){
+  if(NET.side===1&&NET.st==='lobby'&&NET.myR&&NET.remR&&NET.my&&NET.rem){
+    const seed=Math.floor(Math.random()*2147483647);
+    const D=Math.max(4,Math.min(12,Math.ceil((NET.rtt==null?80:NET.rtt)/2/16.67)+2));
+    netSend({t:'start',a:NET.my,b:NET.rem,pw:NET.pw,seed,D});netBegin(NET.my,NET.rem,NET.pw,seed,D);
+  }
+}
+function netSigOf(f){return netHashStr(JSON.stringify(f,(k,v)=>typeof v==='function'?undefined:(typeof v==='string'&&v.length>200?'#'+v.length:v)))}
+function netCheckSig(){if(NET.sig!=null&&NET.rsig!=null&&NET.sig!==NET.rsig&&BT&&BT.net){NET.rq='キャラの データが あわなかったよ。ふたりとも ひらきなおしてね';NET.hard=1;closeFight()}}
+function netBegin(a,b,pw,seed,D){D=D||5;
+  NET.st='fight';NET.recv={};NET.log={};NET.rq=null;NET.hard=0;NET.myR=0;NET.remR=0;NET.rsig=null;
+  const _r=Math.random;Math.random=netRng(seed);let fa,fb;
+  try{fa=pvFighter(a,pw,b);fb=pvFighter(b,pw,a);if(fa.name===fb.name)fb.name=fb.name+'（2P）'}finally{Math.random=_r}
+  NET.sig=netSigOf([fa,fb]);netSend({t:'sig',s:NET.sig});
+  fightRT({me:fa,en:fb,pvp:1,land:1,title:`通信対戦　${fa.name} vs ${fb.name}`,bg:'local',onEnd:(win,how)=>netEnd(win,how)});
+  const N=BT.net={side:NET.side,nf:0,D,mine:{},sent:{},stall:0};
+  BT.S={k1:netUnpack(0),k2:netUnpack(0),want:null,want2:null};
+  for(let i=0;i<N.D;i++){N.mine[i]={k:0,w:''};N.sent[i]=1;NET.recv[i]={f:i,k:0,w:''}}
+  netSkin();netCheckSig();
+}
+function netSkin(){
+  const ov=document.getElementById('bt');if(!ov)return;
+  ov.querySelectorAll('.bt-ctl').forEach(c=>{const mine=NET.side===1?c.classList.contains('p1l'):c.classList.contains('p2l');if(!mine)c.style.visibility='hidden'});
+  ov.querySelectorAll('.pvtag').forEach(t=>{t.textContent=t.textContent.indexOf('1P')===0?'白（左）':'赤（右）'});
+  const h=ov.querySelector('.bt-help');
+  if(h)h.innerHTML=NET.side===1?'<b>つうしんたいせん</b>：あなたは<b>白（左）</b>。A D＝移動・W S＝上下ガード・F＝さばき・Q E R T Y U＝技・スペース＝必殺（画面のボタンでもOK）':'<b>つうしんたいせん</b>：あなたは<b>赤（右）</b>。←→＝移動・↑↓＝上下ガード・/＝さばき・J K L ; N M＝技・Enter＝必殺（画面のボタンでもOK）';
+}
+function netSample(){
+  const N=BT.net,sd=N.side,k=sd===1?BT.keys:BT.keys2,p=sd===1?BT.pk:BT.pk2;
+  let b=0;[['l',1],['r',2],['u',4],['d',8],['p',16]].forEach(([n,v])=>{if((k&&k[n])||(p&&p[n]))b|=v});
+  let w=sd===1?BT.want:BT.want2;if(!w||!MV[w])w='';
+  BT.want=null;BT.want2=null;
+  return{k:b,w};
+}
+function netPad(){
+  const P=BT.pk={l:0,r:0,u:0,d:0,g:0},P2=BT.pk2={l:0,r:0,u:0,d:0,g:0},gps=[];
+  try{for(const g of(navigator.getGamepads?navigator.getGamepads():[]))if(g&&g.connected)gps.push(g)}catch(e){}
+  const badge=document.getElementById('padb');if(badge)badge.hidden=!gps.length;
+  if(BT.net.side===1)padRead(gps[0],P,'prevBtn',BT.mv,BT.gold,'want');else padRead(gps[0],P2,'prevBtn2',BT.mv2,BT.gold2,'want2');
+}
+function netHash(){const s=(f)=>[f.x,f.hp,f.sta,f.ki,f.state,f.t,f.face];return netHashStr(JSON.stringify([s(BT.me),s(BT.en),BT.timer,BT.start,BT.hitstop,BT.sub]))}
+function netGate(){
+  const N=BT.net;if(!N)return true;
+  if(!N.sent[N.nf+N.D]){const s=netSample();N.mine[N.nf+N.D]=s;N.sent[N.nf+N.D]=1;netSend({t:'in',f:N.nf+N.D,k:s.k,w:s.w})}
+  const mine=N.mine[N.nf],rem=NET.recv[N.nf];
+  const ov=document.getElementById('bt');let e=document.getElementById('nst');
+  if(!mine||!rem){
+    N.stall++;
+    if(N.stall>20&&ov){if(!e){e=document.createElement('div');e.id='nst';e.style.cssText='position:absolute;left:0;right:0;top:42%;text-align:center;font:700 20px sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:8px;z-index:9;pointer-events:none';e.textContent='つうしんを まっています…';ov.appendChild(e)}e.hidden=false}
+    if(N.stall>60*15){NET.rq='つうしんが とまったよ';NET.hard=1;closeFight()}
+    return false;
+  }
+  N.stall=0;if(e)e.hidden=true;
+  const a=N.side===1?mine:rem,b=N.side===1?rem:mine,S=BT.S;
+  S.k1=netUnpack(a.k);S.k2=netUnpack(b.k);if(a.w)S.want=a.w;if(b.w)S.want2=b.w;
+  if(N.nf%30===0)NET.log[N.nf]=netHash();
+  delete NET.recv[N.nf-3];delete N.mine[N.nf-3];delete N.sent[N.nf-3];
+  N.nf++;return true;
+}
+function netEnd(win,how){
+  const msg=NET.rq;NET.rq=null;
+  if(!how){
+    if(!msg)netSend({t:'quit'});
+    if(NET.hard||!NET.conn||!NET.conn.open){NET.msg=msg||'たいせんを おわったよ';NET.st='menu';netClose()}
+    else{NET.msg=msg||'たいせんを やめたよ';NET.st='lobby'}
+    NET.hard=0;NET.myR=0;NET.remR=0;G.screen='net';render();return;
+  }
+  const mine=NET.side===1?win:!win;
+  show({lines:[],title:mine?'あなたの かち！':'ざんねん…',html:`<div class="small mute">${how}。礼をして、もう一度やってみよう。</div>`,
+    choices:[{label:'もういちど（じゅんびへ）',fn:()=>{NET.st='lobby';NET.myR=0;NET.remR=0;NET.msg='';G.screen='net';render()}},
+             {label:'やめる',fn:()=>{netSend({t:'quit'});netReset('menu');G.screen='net';render()}}]});
+}
+function vNet(){
+  const top=`<div class="hud"><button class="btn sm" data-a="netleave">← もどる</button><h2 style="font-size:20px">通信対戦</h2></div>`;
+  const note=NET.msg?`<div class="panel small" style="color:#ffd84a">${NET.msg}</div>`:'';
+  if(NET.st==='wait'||(NET.st==='conn'&&NET.side===1)){
+    return top+note+`<div class="panel" style="text-align:center">${NET.st==='wait'?`ともだちに、この すうじを つたえてね<div style="font-size:64px;letter-spacing:8px;margin:10px 0;color:#ffd84a">${NET.code}</div><div class="small mute">ともだちが すうじを いれると はじまるよ。まっていてね…</div>`:'じゅんびしています…'}</div><div class="menu"><button class="btn" data-a="netleave">やめる</button></div>`;
+  }
+  if(NET.st==='conn')return top+note+`<div class="panel" style="text-align:center">つなげています…（${NET.code}）</div><div class="menu"><button class="btn" data-a="netleave">やめる</button></div>`;
+  if(NET.st==='lobby'||NET.st==='fight'){
+    const ids=netIds(),isH=NET.side===1;
+    const chip=id=>`<button class="pvc${NET.my===id?' sel':''}" data-a="netpick" data-v="${id}">${pvFace(id,40)}<span>${pvName(id)}</span></button>`;
+    const rem=netOk(NET.rem)?`${pvFace(NET.rem,40)} ${pvName(NET.rem)}`:'えらんでいるよ…';
+    return top+note+`<div class="panel small">つながったよ！ あなたは<b>${isH?'白（左）':'赤（右）'}</b>。キャラを えらんで「じゅんびOK」を おしてね。ふたりが OK になると はじまるよ。<br>かんたんに いうと、ふたりの つよさは ${NET.pw} にそろうよ。</div>
+      <div class="panel"><b>あなた</b>：${NET.my?pvName(NET.my):'-'}<div class="pvg">${ids.map(chip).join('')}</div></div>
+      <div class="panel"><b>あいて</b>：${rem}　<span class="small mute">（つうしん：${NET.rtt==null?'はかっています':Math.round(NET.rtt)+'ms'+(NET.rtt<80?' ◎':NET.rtt<160?' ○':' △ ちょっと おそいよ')}）</span>　${NET.remR?'<b style="color:#7fe08a">じゅんびOK</b>':'<span class="mute">まっています</span>'}</div>
+      ${isH?`<div class="panel small">つよさ：${NET_PW.map(v=>`<button class="btn sm${NET.pw===v?' main':''}" data-a="netpw" data-v="${v}">${v===45?'やさしい':v===70?'ふつう':v===95?'つよい':'最強'}</button>`).join(' ')}</div>`:''}
+      <div class="menu"><button class="btn main" data-a="netready">${NET.myR?'じゅんびを やめる':'じゅんびOK！'}</button><button class="btn" data-a="netleave">やめる</button></div>`;
+  }
+  return top+note+`<div class="panel small">ともだちと、おうちが はなれていても たいせんできるよ。<br>1人が「ともだちを まつ」を おすと 4けたの すうじが でるので、ともだちに つたえてね。ともだちは、その すうじを いれて「つなぐ」を おしてね。<br><span class="mute">知らない人とは つながらないよ（すうじを しっている人だけ）。</span></div>
+    <div class="menu"><button class="btn main" data-a="nethost">ともだちを まつ（すうじを つくる）</button></div>
+    <div class="panel" style="text-align:center">すうじを いれる：<input id="netcode" type="text" inputmode="numeric" maxlength="4" placeholder="0000" style="font-size:28px;width:5em;text-align:center;border-radius:8px"> <button class="btn main" data-a="netjoin">つなぐ</button></div>`;
+}
+window.__KS={NET,get BT(){return BT},get G(){return G},get A(){return A},netHash};
+/*NET-END*/
+
 function pvGo(){const a=pvFighter(PV.a,PV.pw,PV.b),b=pvFighter(PV.b,PV.pw,PV.a);if(a.name===b.name)b.name=b.name+'（2P）';
   fightRT({me:a,en:b,pvp:1,land:PV.land,title:`2人対戦　${a.name} vs ${b.name}`,bg:'local',
     onEnd:(win,how)=>{if(!how){G.screen='pvp';render();return}
@@ -2991,7 +3147,7 @@ function yearPlan(){const r=G.run;if(!r)return;clickS();
     if(t===TOTAL-1)items.push(['卒業式','#ffd84a']);
     rows.push(`<div style="display:grid;grid-template-columns:62px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);${t===r.t?'background:rgba(255,216,74,.08)':''}"><div><b class="num">${m}月</b><div class="small mute">小${g}${t===r.t?'・今月':''}</div></div><div style="display:flex;flex-wrap:wrap;gap:4px">${items.length?items.map(([x,c])=>`<span style="border:1px solid ${c};color:${c};border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:transparent">${x}</span>`).join(''):'<span class="small mute">ふだんの稽古</span>'}</div></div>`)}
   show({lines:[],title:'年間予定',html:`<div class="small mute">これから12か月の行事です。審査は、帯の条件をみたしているときだけ受けられます。</div><div>${rows.join('')}</div>`,choices:[{label:'とじる',fn:()=>{}}]})}
-function render(){app.innerHTML=({title:vTitle,select:vSelect,gacha:vGacha,deck:vDeck,main:vMain,reg:vReg,kumite:vKumite,roster:vRoster,pvp:vPvp,arcade:vArcade,cards:vCards,slots:vSlots,combos:vCombos}[G.screen]||vTitle)()}
+function render(){app.innerHTML=({title:vTitle,select:vSelect,gacha:vGacha,deck:vDeck,main:vMain,reg:vReg,kumite:vKumite,roster:vRoster,pvp:vPvp,net:vNet,arcade:vArcade,cards:vCards,slots:vSlots,combos:vCombos}[G.screen]||vTitle)()}
 
 /* ================= actions ================= */
 const A={
@@ -3016,7 +3172,7 @@ const A={
   stat:()=>statUp(),bonds:()=>bonds(),sound:()=>soundPanel(),
   spar:()=>{const pool=G.deck.filter(id=>C[id].t!=='sup');spar(pick(pool.length?pool:[PART()]),null,()=>{})},
   fight:id=>{const src=G.kfighter!=null?G.roster[G.kfighter]:null;spar(id,src,()=>{})},
-  pva:v=>{PV.a=v;render()},pvb:v=>{PV.b=v;render()},pvw:v=>{PV.pw=+v;render()},pvgo:()=>pvGo(),
+  pva:v=>{PV.a=v;render()},pvb:v=>{PV.b=v;render()},pvw:v=>{PV.pw=+v;render()},pvgo:()=>pvGo(),netgo:()=>{netReset('menu');G.screen='net';render()},nethost:()=>netHostGo(),netjoin:()=>netJoinGo((document.getElementById('netcode')||{}).value||''),netpick:id=>{if(!netOk(id))return;NET.my=id;NET.myR=0;netSend({t:'pick',id});netSend({t:'ready',on:0});render()},netpw:v=>{if(NET.side===1&&NET_PW.includes(+v)){NET.pw=+v;NET.myR=0;netSend({t:'pw',v:+v});netSend({t:'ready',on:0});render()}},netready:()=>{NET.myR=NET.myR?0:1;netSend({t:'ready',on:NET.myR});render();netMaybeStart()},netleave:()=>{netSend({t:'quit'});netReset('menu');G.screen='title';render()},
   cardv:id=>cardDetail(id),cal:()=>yearPlan(),
   bnote:()=>{G.bonusNote=null;save();render()},
   arcsel:v=>{ARC.sel=v;render()},arcdiff:v=>{ARC.diff=+v;render()},arcgo:()=>arcStart(),evclaim:v=>{const e=EVENTS.find(x=>x.id===v);if(!e)return;G.evp=G.evp||{};const p=G.evp[v]||(G.evp[v]={n:0});if(p.claimed||p.n<e.n)return;p.claimed=true;G.stones+=e.stones;if(e.who&&FIXEDSET.has(e.who)&&!(e.who in G.col))G.col[e.who]=0;save();fanfareS();render();setTimeout(()=>toast(e.who||PART(),`「ごほうびをもらったよ！ ガチャ石 ${e.stones}」`),300)},help:()=>helpShow(0),xfer:()=>xferShow(),
