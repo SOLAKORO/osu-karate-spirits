@@ -2859,10 +2859,32 @@ function vPvp(){const ids=pvList();if(!ids.includes(PV.a))PV.a=ids[0];if(!ids.in
   <div class="panel small">対戦の画面：<button class="btn sm${PV.land?' main':''}" data-a="pvland" data-v="1">横画面（ならんで）</button> <button class="btn sm${PV.land?'':' main'}" data-a="pvland" data-v="0">縦画面（向かい合い）</button><div class="mute" style="margin-top:4px">横画面は、左に1P・右に2Pのボタンが出ます。スマホやタブレットを縦に持っているときは、画面が自動で横向きに回ります（端末を横にすると、まっすぐになります）。</div></div>
   <div class="menu"><button class="btn main" data-a="pvgo">対戦スタート！</button></div>`}
 /*NET-BEGIN 通信対戦(合言葉4桁・PeerJS・入力交換ロックステップ) */
-const NET={ver:'n1',peer:null,conn:null,side:0,code:'',st:'menu',msg:'',my:null,rem:null,myR:0,remR:0,pw:70,recv:{},log:{},sig:null,rsig:null,tries:0,rq:null,rtt:null,pt:0};
+const NET={ver:'n2',peer:null,conn:null,side:0,code:'',st:'menu',msg:'',my:null,rem:null,myR:0,remR:0,pw:70,recv:{},log:{},sig:null,rsig:null,tries:0,rq:null,rtt:null,pt:0};
 const NETV=()=>NET.ver+':'+Object.keys(C).length+':'+Object.keys(MV).length;
-const netOk=id=>typeof id==='string'&&!!C[id]&&!!ART[id]&&!C[id].hide&&!!C[id].n;
-const netIds=()=>pvIds().filter(netOk);
+const netOk=id=>id==='kizuna'||id==='kokoro'||(typeof id==='string'&&/^r\d+$/.test(id)&&!!pvR(id));
+const netIds=()=>['kizuna','kokoro',...G.roster.map((f,i)=>'r'+i)].filter(netOk);
+const netOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+/* 育成選手は「カード」（名前・見た目・技・帯）にして相手へ送る。強さは対戦の強さにそろえる */
+function netCard(id){const f=pvR(id);if(!f)return id;return{name:String(f.name||'').replace(/[<>&"'`\\]/g,'').slice(0,12),base:f.base==='kokoro'?'kokoro':'kizuna',look:typeof f.look==='string'&&(f.look==='self'||netOwn(ART,f.look)||netOwn(IMG,f.look))?f.look:'self',art:{...(f.art||{})},skills:[...new Set(f.skills||[])].filter(k=>netOwn(MV,k)).slice(0,40),belt:Math.max(0,Math.min(11,f.belt|0))}}
+function netCardOk(c){
+  if(c==='kizuna'||c==='kokoro')return true;
+  if(!c||typeof c!=='object'||Array.isArray(c))return false;
+  if(c.base!=='kizuna'&&c.base!=='kokoro')return false;
+  if(typeof c.name!=='string'||c.name.length>12||/[<>&"'`\\]/.test(c.name))return false;
+  if(typeof c.look!=='string'||!(c.look==='self'||netOwn(ART,c.look)||netOwn(IMG,c.look)))return false;
+  if(!Number.isInteger(c.belt)||c.belt<0||c.belt>11)return false;
+  if(!Array.isArray(c.skills)||c.skills.length>40||!c.skills.every(k=>typeof k==='string'&&netOwn(MV,k)))return false;
+  const a=c.art;if(!a||typeof a!=='object'||Array.isArray(a))return false;const ks=Object.keys(a);if(ks.length>30)return false;
+  for(const k of ks){if(!/^[a-zA-Z]{1,12}$/.test(k))return false;const v=a[k];
+    if(typeof v==='number'){if(!isFinite(v)||Math.abs(v)>100)return false}
+    else if(typeof v==='string'){if(!/^(#[0-9a-fA-F]{3,8}|[a-zA-Z0-9_-]{1,16})$/.test(v))return false}
+    else if(typeof v!=='boolean')return false}
+  return true}
+function netFighter(c,pw){
+  if(typeof c==='string'){const d=oppFighter(c,pw);STATS.forEach(([k])=>d.st[k]=pw);return charBias(d,c)}
+  const d=myFighter({...c,st:Object.fromEntries(STATS.map(([k])=>[k,pw]))});STATS.forEach(([k])=>d.st[k]=pw);return d}
+const netNm=c=>typeof c==='string'?(C[c]?C[c].n:c):(c.name||'育成選手');
+function netFace(c,s){if(typeof c==='string')return av(c,s);const k=c.look&&c.look!=='self'&&IMG[c.look]?c.look:c.base;return `<span class="av" style="--s:${s}px">${photo(k,'face')||artSVG(c.art,'idle','normal','bust')}</span>`}
 const netUI=()=>{if(G.screen==='net')render()};
 const NET_PW=[45,70,95,120];
 function netLoad(){return new Promise((ok,ng)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='lib/peerjs.min.js';s.onload=ok;s.onerror=()=>ng(new Error('peerjs'));document.head.appendChild(s)})}
@@ -2895,7 +2917,7 @@ async function netJoinGo(code){
   p.on('open',()=>{const c=p.connect('ksosu-'+code,{reliable:true,serialization:'json'});NET.conn=c;netWire(c)});
 }
 function netWire(c){
-  const go=()=>{if(!NET.pt)NET.pt=setInterval(()=>netSend({t:'ping',ts:performance.now()}),1000);netSend({t:'hi',v:NETV()});NET.st='lobby';NET.my=NET.my||netIds()[0];netSend({t:'pick',id:NET.my});netSend({t:'pw',v:NET.pw});netUI()};
+  const go=()=>{if(!NET.pt)NET.pt=setInterval(()=>netSend({t:'ping',ts:performance.now()}),1000);netSend({t:'hi',v:NETV()});NET.st='lobby';NET.my=NET.my||netIds()[0];netSend({t:'pick',c:netCard(NET.my)});netSend({t:'pw',v:NET.pw});netUI()};
   if(c.open)go();else c.on('open',go);
   c.on('data',netData);c.on('close',netGone);c.on('error',()=>netGone());
 }
@@ -2910,10 +2932,10 @@ function netData(d){
   if(d.t==='ping'){if(typeof d.ts==='number')netSend({t:'pong',ts:d.ts});return}
   if(d.t==='pong'){if(typeof d.ts==='number'){const r=performance.now()-d.ts;if(r>0&&r<5000){NET.rtt=NET.rtt==null?r:NET.rtt*.7+r*.3;if(NET.st==='lobby')netUI()}}return}
   if(d.t==='hi'){if(d.v!==NETV()){NET.msg='ゲームの ばんが ちがうよ。ふたりとも ページを ひらきなおしてね';NET.st='menu';netClose();netUI()}return}
-  if(d.t==='pick'){if(netOk(d.id)){NET.rem=d.id;NET.remR=0;netUI()}return}
+  if(d.t==='pick'){if(netCardOk(d.c)){NET.rem=d.c;NET.remR=0;netUI()}return}
   if(d.t==='pw'){if(NET_PW.includes(d.v)){NET.pw=d.v;netUI()}return}
   if(d.t==='ready'){NET.remR=d.on?1:0;netUI();netMaybeStart();return}
-  if(d.t==='start'){if(NET.side===2&&NET.st==='lobby'&&netOk(d.a)&&netOk(d.b)&&Number.isInteger(d.seed)&&NET_PW.includes(d.pw))netBegin(d.a,d.b,d.pw,d.seed,Number.isInteger(d.D)&&d.D>=3&&d.D<=16?d.D:5);return}
+  if(d.t==='start'){if(NET.side===2&&NET.st==='lobby'&&netCardOk(d.a)&&netCardOk(d.b)&&Number.isInteger(d.seed)&&NET_PW.includes(d.pw))netBegin(d.a,d.b,d.pw,d.seed,Number.isInteger(d.D)&&d.D>=3&&d.D<=16?d.D:5);return}
   if(d.t==='sig'){NET.rsig=d.s;netCheckSig();return}
   if(d.t==='quit'){if(BT&&BT.net){NET.rq='あいてが やめたよ';closeFight()}return}
 }
@@ -2921,7 +2943,7 @@ function netMaybeStart(){
   if(NET.side===1&&NET.st==='lobby'&&NET.myR&&NET.remR&&NET.my&&NET.rem){
     const seed=Math.floor(Math.random()*2147483647);
     const D=Math.max(4,Math.min(12,Math.ceil((NET.rtt==null?80:NET.rtt)/2/16.67)+2));
-    netSend({t:'start',a:NET.my,b:NET.rem,pw:NET.pw,seed,D});netBegin(NET.my,NET.rem,NET.pw,seed,D);
+    const a=netCard(NET.my);netSend({t:'start',a,b:NET.rem,pw:NET.pw,seed,D});netBegin(a,NET.rem,NET.pw,seed,D);
   }
 }
 function netSigOf(f){return netHashStr(JSON.stringify(f,(k,v)=>typeof v==='function'?undefined:(typeof v==='string'&&v.length>200?'#'+v.length:v)))}
@@ -2929,7 +2951,7 @@ function netCheckSig(){if(NET.sig!=null&&NET.rsig!=null&&NET.sig!==NET.rsig&&BT&
 function netBegin(a,b,pw,seed,D){D=D||5;
   NET.st='fight';NET.recv={};NET.log={};NET.rq=null;NET.hard=0;NET.myR=0;NET.remR=0;NET.rsig=null;
   const _r=Math.random;Math.random=netRng(seed);let fa,fb;
-  try{fa=pvFighter(a,pw,b);fb=pvFighter(b,pw,a);if(fa.name===fb.name)fb.name=fb.name+'（2P）'}finally{Math.random=_r}
+  try{fa=netFighter(a,pw);fb=netFighter(b,pw);if(fa.name===fb.name)fb.name=fb.name+'（2P）'}finally{Math.random=_r}
   NET.sig=netSigOf([fa,fb]);netSend({t:'sig',s:NET.sig});
   fightRT({me:fa,en:fb,pvp:1,land:1,title:`通信対戦　${fa.name} vs ${fb.name}`,bg:'local',onEnd:(win,how)=>netEnd(win,how)});
   const N=BT.net={side:NET.side,nf:0,D,mine:{},sent:{},stall:0};
@@ -2999,7 +3021,7 @@ function vNet(){
   if(NET.st==='lobby'||NET.st==='fight'){
     const ids=netIds(),isH=NET.side===1;
     const chip=id=>`<button class="pvc${NET.my===id?' sel':''}" data-a="netpick" data-v="${id}">${pvFace(id,40)}<span>${pvName(id)}</span></button>`;
-    const rem=netOk(NET.rem)?`${pvFace(NET.rem,40)} ${pvName(NET.rem)}`:'えらんでいるよ…';
+    const rem=NET.rem&&netCardOk(NET.rem)?`${netFace(NET.rem,40)} ${netNm(NET.rem)}`:'えらんでいるよ…';
     return top+note+`<div class="panel small">つながったよ！ あなたは<b>${isH?'白（左）':'赤（右）'}</b>。キャラを えらんで「じゅんびOK」を おしてね。ふたりが OK になると はじまるよ。<br>かんたんに いうと、ふたりの つよさは ${NET.pw} にそろうよ。</div>
       <div class="panel"><b>あなた</b>：${NET.my?pvName(NET.my):'-'}<div class="pvg">${ids.map(chip).join('')}</div></div>
       <div class="panel"><b>あいて</b>：${rem}　<span class="small mute">（つうしん：${NET.rtt==null?'はかっています':Math.round(NET.rtt)+'ms'+(NET.rtt<80?' ◎':NET.rtt<160?' ○':' △ ちょっと おそいよ')}）</span>　${NET.remR?'<b style="color:#7fe08a">じゅんびOK</b>':'<span class="mute">まっています</span>'}</div>
@@ -3188,7 +3210,7 @@ const A={
   stat:()=>statUp(),bonds:()=>bonds(),sound:()=>soundPanel(),
   spar:()=>{const pool=G.deck.filter(id=>C[id].t!=='sup');spar(pick(pool.length?pool:[PART()]),null,()=>{})},
   fight:id=>{const src=G.kfighter!=null?G.roster[G.kfighter]:null;spar(id,src,()=>{})},
-  pva:v=>{PV.a=v;render()},pvb:v=>{PV.b=v;render()},pvw:v=>{PV.pw=+v;render()},pvgo:()=>pvGo(),netgo:()=>{netReset('menu');G.screen='net';render()},nethost:()=>netHostGo(),netjoin:()=>netJoinGo((document.getElementById('netcode')||{}).value||''),netpick:id=>{if(!netOk(id))return;NET.my=id;NET.myR=0;netSend({t:'pick',id});netSend({t:'ready',on:0});render()},netpw:v=>{if(NET.side===1&&NET_PW.includes(+v)){NET.pw=+v;NET.myR=0;netSend({t:'pw',v:+v});netSend({t:'ready',on:0});render()}},netready:()=>{NET.myR=NET.myR?0:1;netSend({t:'ready',on:NET.myR});render();netMaybeStart()},netleave:()=>{netSend({t:'quit'});netReset('menu');G.screen='title';render()},
+  pva:v=>{PV.a=v;render()},pvb:v=>{PV.b=v;render()},pvw:v=>{PV.pw=+v;render()},pvgo:()=>pvGo(),netgo:()=>{netReset('menu');G.screen='net';render()},nethost:()=>netHostGo(),netjoin:()=>netJoinGo((document.getElementById('netcode')||{}).value||''),netpick:id=>{if(!netOk(id))return;NET.my=id;NET.myR=0;netSend({t:'pick',c:netCard(id)});netSend({t:'ready',on:0});render()},netpw:v=>{if(NET.side===1&&NET_PW.includes(+v)){NET.pw=+v;NET.myR=0;netSend({t:'pw',v:+v});netSend({t:'ready',on:0});render()}},netready:()=>{NET.myR=NET.myR?0:1;netSend({t:'ready',on:NET.myR});render();netMaybeStart()},netleave:()=>{netSend({t:'quit'});netReset('menu');G.screen='title';render()},
   cardv:id=>cardDetail(id),cal:()=>yearPlan(),
   bnote:()=>{G.bonusNote=null;save();render()},
   arcsel:v=>{ARC.sel=v;render()},arcdiff:v=>{ARC.diff=+v;render()},arcgo:()=>arcStart(),evclaim:v=>{const e=EVENTS.find(x=>x.id===v);if(!e)return;G.evp=G.evp||{};const p=G.evp[v]||(G.evp[v]={n:0});if(p.claimed||p.n<e.n)return;p.claimed=true;G.stones+=e.stones;if(e.who&&FIXEDSET.has(e.who)&&!(e.who in G.col))G.col[e.who]=0;save();fanfareS();render();setTimeout(()=>toast(e.who||PART(),`「ごほうびをもらったよ！ ガチャ石 ${e.stones}」`),300)},help:()=>helpShow(0),xfer:()=>xferShow(),
