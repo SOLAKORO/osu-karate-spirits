@@ -972,6 +972,12 @@ const ART={
  oni:{sk:2,hair:'long',hc:'#1a1a1a',gc:'#6b5440',beard:'#2a2a2a',big:1.1,eye:'sharp',scar:1,noBlush:1,belt:'#14141a'},
  todoroki:{sk:3,hair:'bald',big:1.2,eye:'sharp',beard:'#333',noBlush:1,belt:'#14141a'},
  hayate:{sk:1,hair:'short',hc:'#3a5bd9',band:'#3a5bd9',eye:'sharp',belt:'#14141a'},
+ tenshou:{sk:1,hair:'spiky',hc:'#2bb3a3',band:'#e8434b',belt:'#14141a'},
+ kankuu:{sk:0,hair:'long',hc:'#1a1a1a',sex:'f',eye:'sharp',belt:'#14141a'},
+ gekisai_dai:{sk:2,hair:'short',hc:'#555',gc:'#8a6a48',big:1.2,eye:'sharp',noBlush:1,belt:'#14141a'},
+ gekisai_shou:{sk:1,hair:'short',hc:'#eeeeee',gc:'#8a6a48',beard:'#eeeeee',small:1,eye:'sharp',noBlush:1,belt:'#14141a'},
+ saiha:{sk:0,hair:'pony',hc:'#3b2a4a',sex:'f',eye:'sharp',belt:'#14141a'},
+ garyu:{sk:0,hair:'twin',hc:'#3a3634',ribbon:'#f39ab0',sex:'f',small:1,belt:'#14141a'},
  sou:{sk:0,hair:'spiky',hc:'#e6ebf3',eye:'sharp',belt:'#7a4a22',small:1},
  hakutsuru:{sk:1,hair:'bun',hc:'#e8e8e8',eye:'smile',sex:'f',small:1,belt:'#14141a'},
  kancho:{sk:1,hair:'short',hc:'#1e1e22',big:1.1,noBlush:1,belt:'#14141a'},
@@ -1035,6 +1041,12 @@ const CARD={
  oni:{p:'ushiro',e:'grit',shot:'full',fx:'flame',tilt:-10},
  todoroki:{p:'kakato',e:'grit',shot:'full',fx:'burst'},
  hayate:{p:'khigh',e:'grit',shot:'full',fx:'speed',tilt:-12},
+ tenshou:{p:'khigh',e:'grit',shot:'full',fx:'speed',tilt:-14},
+ kankuu:{p:'kmid',e:'grit',shot:'mid',fx:'speed'},
+ gekisai_dai:{p:'punch',e:'grit',shot:'full',fx:'burst',tilt:-6},
+ gekisai_shou:{p:'punch',e:'grit',shot:'mid',fx:'thunder'},
+ saiha:{p:'khigh',e:'grit',shot:'full',fx:'flame',tilt:-10},
+ garyu:{p:'kmid',e:'grit',shot:'mid',fx:'speed',tilt:-8},
  hakutsuru:{p:'tsuru',e:'joy',shot:'full',fx:'petal'},
  kancho:{p:'cross',e:'smile',shot:'full',fx:'burst'},
  oshiro:{p:'punch',e:'grit',shot:'mid',fx:'flame'},
@@ -1080,6 +1092,11 @@ const MV={
  tobiushiro:{n:'飛び後ろ廻し',pose:'khigh',spin:1,jump:1,su:12,ac:8,rc:24,dmg:30,rch:112,lv:'high',tr:1,ki:1},
  kyukyoku:{n:'究極の正拳突き',pose:'punch',su:16,ac:6,rc:24,dmg:32,rch:86,lv:'mid',tr:0,ki:1,gb:1,flash:1},
  hakutsuru:{n:'白鶴の舞',pose:'khigh',su:8,ac:8,rc:20,dmg:24,rch:98,lv:'high',tr:1,ki:1,heal:15},
+ meikyo:{n:'明鏡止水',pose:'kmid',su:8,ac:7,rc:20,dmg:20,rch:96,lv:'mid',tr:0,ki:1,heal:22,stun:34},
+ daichi:{n:'大地砕き',pose:'punch',su:15,ac:7,rc:26,dmg:28,rch:84,lv:'mid',tr:0,ki:1,gb:1,stun:56},
+ kokudaki:{n:'小砕き',pose:'punch',su:6,ac:16,rc:16,dmg:9,hits:3,rch:80,lv:'mid',tr:0,ki:1,gb:1},
+ renge:{n:'連華',pose:'khigh',su:9,ac:18,rc:18,dmg:10,hits:3,rch:100,lv:'high',tr:1,ki:1},
+ mikiri:{n:'見切り返し',pose:'kmid',spin:1,su:6,ac:7,rc:18,dmg:24,rch:104,lv:'mid',tr:1,ki:1},
 };
 /* ===== illustration sprites for the real-time kumite (falls back to the SVG sprites when missing) ===== */
 const FSP={},FSL={};
@@ -1214,7 +1231,7 @@ function tryHit(a,b,m){
  if(!guarded){
   if(BT.ext&&!BT.done){spark(b.x-a.face*14,y,'#ffd84a',1);pop('延長戦決着！',300,150,'#ff4b3a',44);finish(a,'延長');return}if(wasStun&&m.ki&&!BT.done){spark(b.x-a.face*14,y,'#ffd84a',1);pop('ぴよぴよに必殺！',b.x,fy(b)-150,'#ffd84a',30);pop('一本！',300,150,'#ff4b3a',52);b.hp=0;finish(a,'一本');return}a.combo=(a.comboT>0?a.combo:0)+1;a.comboT=70;if(a.combo>=2)pop(`${a.combo} HIT`,a.isMe?110:490,110,'#ff9e80',22);
   b.ki=Math.min(100,b.ki+5);const big=d>=b.max*.22;
-  b.state=(m.down||big)?'down':'hit';b.t=0;b.downT=m.down||54;b.x+=a.face*(m.push||8);
+  b.state=(m.down||big)?'down':'hit';b.t=0;b.downT=m.down||54;b.x+=a.face*(m.push||8);if(m.stun&&b.hp>0&&b.state!=='down'){b.state='stun';b.t=0;b.stunT=m.stun;pop('ぴよぴよ…',b.x,fy(b)-170,'#ffd84a',22)}
   if(m.lv==='low')b.slow=160;if(m.heal)a.hp=Math.min(a.max,a.hp+m.heal);
   spark(b.x-a.face*14,y,m.ki?'#ffd84a':'#ffffff',m.ki||big);BT.hitstop=m.ki?12:big?7:4;BT.shake=m.ki?16:big?9:5;if(m.ki){BT.zoom=1.18;hitS(1.4);shatterS()}else hitS(.7+d/30);
   if(Math.random()<.35)fvoice(b,'hit');
@@ -1415,6 +1432,11 @@ const SK={
   tobiushiro:{n:'飛び後ろ廻し蹴り',g:'g',cost:220,bp:12,d:'必殺技。演出最大のロマン技'},
   kyukyoku:{n:'究極の正拳突き',g:'g',cost:240,bp:14,d:'必殺技。床から拳まで一本の雷を通す一撃'},
   hakutsuru:{n:'白鶴の舞',g:'g',cost:220,bp:12,d:'必殺技。決まると体力も少し回復'},
+  meikyo:{n:'明鏡止水',g:'g',cost:220,bp:12,d:'必殺技。心を静めて一撃。体力が回復し、相手はぴよぴよに'},
+  daichi:{n:'大地砕き',g:'g',cost:240,bp:14,d:'必殺技。地面ごとゆらす突き。当たると必ずぴよぴよ'},
+  kokudaki:{n:'小砕き',g:'g',cost:220,bp:12,d:'必殺技。素早い3連突き。ガードの上から削る'},
+  renge:{n:'連華',g:'g',cost:220,bp:12,d:'必殺技。下・中・上と花が開くような3連蹴り'},
+  mikiri:{n:'見切り返し',g:'g',cost:220,bp:12,d:'必殺技。ぎりぎりでかわして回転カウンター'},
 };
 const SKC={w:'#d9d4c7',b:'var(--t-soku)',s:'var(--t-shin)',g:'var(--gold)'};
 const SKG={w:'基本技',b:'得意技',s:'特殊能力',g:'必殺技・金特'};
@@ -1427,6 +1449,12 @@ const C={
   oni:{n:'鬼岳',r:'SSR',cat:'伝説の空手家',t:'shin',sk:'domawashi',L:['「山で十年、ひとりで突いてきた。ついてこれるか」','「技は体で覚えるものではない。心で覚えるのだ」','「我が奥義、胴廻し回転蹴り。外せば終わり、当たれば一本。その覚悟を持て」']},
   todoroki:{n:'轟',r:'SSR',cat:'伝説の空手家',t:'go',sk:'kakato',L:['「百人と続けて戦った。九十九人目が一番きつかった」','「かかとは斧だ。振り上げて、迷わず落とせ」','「よく耐えた。かかと落とし、お前に託す」']},
   hayate:{n:'ハヤテ',r:'SSR',cat:'伝説の空手家',t:'soku',sk:'ushiromawashi',L:['「世界の舞台は、一瞬で決まる」','「相手が来る。その瞬間に背中を向けろ。怖いだろう？」','「後ろ廻し蹴り。カウンターの極みだ。世界で待ってるぞ」']},
+  tenshou:{n:'転掌テンショウ',r:'SSR',cat:'伝説の空手家',t:'soku',sk:'tobiushiro',leg2:1,L:['「空を跳ぶ？ 簡単さ。跳ぶ前に、目線を先に飛ばすんだ」','「ひざは柔らかく、地面を軽く蹴る。ほら、もう体が浮いてる」','「飛び後ろ廻し蹴り、きみの背中に翼をあげるよ」']},
+  kankuu:{n:'観空カンクウ',r:'SSR',cat:'伝説の空手家',t:'shin',sk:'meikyo',f:1,leg2:1,L:['「心を水のように。波が立たなければ、相手の姿がよく映ります」','「見るのではなく、感じるの。相手が動く前の、ほんの小さな“間”を」','「明鏡止水。あなたの心に、静かな水面を差し上げます」']},
+  gekisai_dai:{n:'撃砕大',r:'SSR',cat:'伝説の空手家',t:'go',sk:'daichi',leg2:1,L:['「がっはっは！ 足は地面に根を張れ。木のようにな」','「突きは腕でない。体重だ。大地から拳まで、一本の柱を作れ」','「大地砕き。拳ひとつで、足元をゆらしてみせい」']},
+  gekisai_shou:{n:'撃砕小',r:'SSR',cat:'伝説の空手家',t:'soku',sk:'kokudaki',leg2:1,L:['「兄者は力。わしは速さと、ここ（頭）じゃよ」','「大きく打つな。細かく、正確に、何度でも」','「小砕き。ガードの上からでも、少しずつ崩れていくぞ」']},
+  saiha:{n:'最破サイハ',r:'SSR',cat:'伝説の空手家',t:'ju',sk:'renge',f:1,leg2:1,L:['「速さだけじゃ足りない。蹴りに“順番”をつけなさい」','「下から、真ん中、上。花びらが開くように」','「連華。一つ目で崩して、二つ目で奪って、三つ目で咲かせて」']},
+  garyu:{n:'臥竜ガリュウ',r:'SSR',cat:'伝説の空手家',t:'soku',sk:'mikiri',f:1,leg2:1,L:['「お兄ちゃん、遊ぶ？ 組手のほうが楽しいよ！」','「見るんじゃなくて、“待つ”の。来た！ って思ったときには、もう遅いんだ」','「見切り返し、教えてあげる。ひみつだよ？」']},
   hakutsuru:{n:'白鶴のツル婆',r:'SSR',cat:'伝説の空手家',t:'ju',sk:'hakutsuru',f:1,L:['「沖縄じゃ、空手は『手（ティー）』と言うたもんさ」','「鶴は片足で立つ。力を抜いてごらん、倒れないから」','「白鶴の舞。年寄りの技だと笑う者は、みんな倒れていったよ」']},
   kancho:{n:'空心館長',r:'SR',cat:'師範',t:'shin',sk:'gyakkyo',L:['「押忍。空手は礼に始まり礼に終わる」','「勝っておごらず、負けてくさらず。それが空心の心だ」','「お前はもう、どこに出しても恥ずかしくない空手家だ」']},
   oshiro:{n:'大城師範代',r:'SR',cat:'師範',t:'shin',sk:'osu',L:['「押忍。まずは礼からだ」','「倒れても立て。立てば負けではない」','「押忍の心。これを持つ者は最後まで折れん」']},
@@ -1545,7 +1573,7 @@ const QUIZ=[
  [5,'黒帯（初段）になって大切なことは？',['ここからが本当の修行だと思う','もう稽古しなくていい','いばる','帯を見せびらかす'],0,'黒帯はゴールではなく、新しいスタートです'],
 ];
 const VOICE={kizuna:['kotaro',1],kokoro:['himari',1],kidKizuna:['kotaro',1.25],kidKokoro:['himari',1.2],kancho:['kurono',1],oshiro:['kurono',.92],kinjo:['kurono',.84],
- raijin:['kurono-tsuyoi',.9],oni:['kurono-tsuyoi',.8],todoroki:['kurono-tsuyoi',.76],hayate:['kurono-tsuyoi',1.05],hakutsuru:['himari',.8],minjun:['kotaro',1.05],ryu:['kurono-tsuyoi',1],
+ raijin:['kurono-tsuyoi',.9],tenshou:['kotaro',.9],kankuu:['himari',.88],gekisai_dai:['kurono-tsuyoi',.74],gekisai_shou:['kurono',.86],saiha:['himari',.95],garyu:['himari',1.15],oni:['kurono-tsuyoi',.8],todoroki:['kurono-tsuyoi',.76],hayate:['kurono-tsuyoi',1.05],hakutsuru:['himari',.8],minjun:['kotaro',1.05],ryu:['kurono-tsuyoi',1],
  chai:['kotaro',.9],sora:['kotaro',1.15],rin:['himari',.92],takeru:['kurono',1.12],kuroda:['kurono',1.04],mai:['himari',1.08],ren:['kotaro',.94],aki:['himari',.95],taiga:['kurono-tsuyoi',.85],
  shion:['kotaro',1],ken:['kotaro',1.08],yuta:['kotaro',1.2],hina:['himari',1.2],minami:['himari',1.05],higa:['kurono',.95],sakura:['himari',1.1],nana:['himari',1],mamaK:['himari',.88],mamaC:['himari',.88],
  makita:['kotaro',0.92],maho:['himari',1.2],nijito:['kotaro',1.25],kanata:['kotaro',0.95],kirato:['kotaro',0.9],hinata:['kotaro',1.05],taisei:['kotaro',1.1],bashin:['kotaro',1.25],gaoto:['kotaro',1.35],kaita:['kotaro',1.1],akihito:['kotaro',1.2],raito:['kotaro',1.2],akari:['himari',1.05],saaya:['himari',1],kaito:['kotaro',1.1],ryusei:['kotaro',1.2],ryoto:['kotaro',1.05],atsushi:['kotaro',1.3],rana:['himari',1.15],rami:['himari',1.3],rino:['himari',0.95],swan:['himari',1.35],shunshun:['kotaro',1.15],
@@ -1771,12 +1799,15 @@ function cutin(type){ // training cut-in with the protagonist
 }
 
 /* ================= gacha ================= */
-function roll(prefNew){let ids=GACHA_IDS;if(prefNew){const nw=ids.filter(id=>!(id in G.col));if(nw.length)ids=nw}const tot=ids.reduce((a,id)=>a+gw(id),0);let x=Math.random()*tot;for(const id of ids){x-=gw(id);if(x<0)return id}return ids[ids.length-1]}
-const ratesHTML=()=>{const tot=GACHA_IDS.reduce((a,id)=>a+gw(id),0);return [[10,'よく出る'],[5,'ふつう'],[2,'出にくい']].map(([w,l])=>{const ids=GACHA_IDS.filter(id=>gw(id)===w);return ids.length?`<tr><td>${l}</td><td class="small">${ids.map(id=>`<span style="${id in G.col?'':'opacity:.5'}">${C[id].n}</span>`).join('、')}</td><td>1人 ${(w/tot*100).toFixed(1)}%</td></tr>`:''}).join('')}
+const LEG2=['tenshou','kankuu','gekisai_dai','gekisai_shou','saiha','garyu'],LEG2_FROM='2027-01-01',LEG2_P=.015,LEG2_DUP=500;
+const leg2Open=()=>{try{return todayStr()>=LEG2_FROM||!!(G&&G.leg2Test)}catch(e){return false}};
+LEG2.forEach(id=>{const c=C[id];if(c)Object.defineProperty(c,'hide',{configurable:true,enumerable:true,get(){try{return !leg2Open()&&!(G&&G.col&&id in G.col)}catch(e){return true}}})});
+function roll(prefNew){if(leg2Open()&&Math.random()<LEG2_P){const nw=LEG2.filter(id=>!(id in G.col));return pick(nw.length?nw:LEG2)}let ids=GACHA_IDS;if(prefNew){const nw=ids.filter(id=>!(id in G.col));if(nw.length)ids=nw}const tot=ids.reduce((a,id)=>a+gw(id),0);let x=Math.random()*tot;for(const id of ids){x-=gw(id);if(x<0)return id}return ids[ids.length-1]}
+const ratesHTML=()=>{const tot=GACHA_IDS.reduce((a,id)=>a+gw(id),0);return (leg2Open()?`<tr><td style="color:var(--gold)">伝説の空手家</td><td class="small">${LEG2.map(id=>`<span style="${id in G.col?'':'opacity:.5'}">${C[id].n}</span>`).join('、')}</td><td>だれかが ${(LEG2_P*100).toFixed(1)}%</td></tr>`:'')+[[10,'よく出る'],[5,'ふつう'],[2,'出にくい']].map(([w,l])=>{const ids=GACHA_IDS.filter(id=>gw(id)===w);return ids.length?`<tr><td>${l}</td><td class="small">${ids.map(id=>`<span style="${id in G.col?'':'opacity:.5'}">${C[id].n}</span>`).join('、')}</td><td>1人 ${(w/tot*100).toFixed(1)}%</td></tr>`:''}).join('')}
 function pull(n){
   const cost=n===10?1500:150;if(G.stones<cost)return;
   G.stones-=cost;evAdd('pull',n);const res=[];for(let i=0;i<n;i++)res.push(roll(n===10&&i===9));
-  const newIds=[];G.dup=G.dup||{};G.pullSold={};G.pullUp=[];res.forEach(id=>{if(!(id in G.col)){G.col[id]=0;newIds.push(id)}else if((G.col[id]||0)>=STAR_MAX){G.stones+=SELL;G.pullSold[id]=(G.pullSold[id]||0)+SELL}else{G.dup[id]=(G.dup[id]||0)+1;if(G.dup[id]>=STAR_NEED[G.col[id]]){G.col[id]++;G.dup[id]=0;G.pullUp.push(id)}}});save();
+  const newIds=[];G.dup=G.dup||{};G.pullSold={};G.pullUp=[];res.forEach(id=>{if(!(id in G.col)){G.col[id]=0;newIds.push(id)}else if(LEG2.includes(id)){G.stones+=LEG2_DUP;G.pullSold[id]=(G.pullSold[id]||0)+LEG2_DUP}else if((G.col[id]||0)>=STAR_MAX){G.stones+=SELL;G.pullSold[id]=(G.pullSold[id]||0)+SELL}else{G.dup[id]=(G.dup[id]||0)+1;if(G.dup[id]>=STAR_NEED[G.col[id]]){G.col[id]++;G.dup[id]=0;G.pullUp.push(id)}}});save();
   const done=()=>{G.pulled=res;G.newIds=newIds;save();render();bgm('title');const best=res.some(id=>C[id].r==='SSR')?2:res.some(id=>C[id].r==='SR')?1:0;setTimeout(best===2?fanfareS:best===1?chime:okS,150)};
   if(G.fxOn)gachaFX(res).then(()=>reveal(res,newIds)).then(done);else done();
 }
