@@ -1,4 +1,21 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!--PWA--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="空手スピリッツ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#c80c12"><script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><!--PWA--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="空手スピリッツ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#c80c12"><script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="mobile-fit">
+/* スマホ：横向きや背の低い画面でも、ボタンが全部見えるように（移動=左・技=右・まん中に画面） */
+#bt .bt-ctl.solo .pvtag{display:none}
+@media (orientation:landscape) and (max-height:560px){
+ #bt:not(.land){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top top" "pad cv acts";gap:4px 10px;align-items:center;justify-items:center;overflow:hidden;padding:4px max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left))}
+ #bt:not(.land) .bt-top{grid-area:top;max-width:none;width:100%}
+ #bt:not(.land) .bt-top .btn.sm{padding:3px 10px}
+ #bt:not(.land) .bt-cvw{grid-area:cv;width:min(100%,calc((100vh - 56px) * 600 / 330));width:min(100%,calc((100dvh - 56px) * 600 / 330));max-width:none}
+ #bt:not(.land) .bt-ctl{display:contents}
+ #bt:not(.land) .pvtag{display:none}
+ #bt:not(.land) .pad{grid-area:pad;grid-template-columns:repeat(2,58px);grid-template-rows:64px}
+ #bt:not(.land) .acts{grid-area:acts;grid-template-columns:repeat(2,minmax(78px,96px));gap:4px;align-self:center}
+ #bt:not(.land) .acts button{min-height:0;height:min(42px,calc((100dvh - 80px) / 5));padding:2px 3px;font-size:11.5px}
+ #bt:not(.land) .acts small{font-size:8.5px}
+ #bt:not(.land) .bt-help{display:none}
+}
+</style>
+</head><body>
 
 <meta charset="utf-8">
 <title>押忍！空手スピリッツ</title>
@@ -2922,7 +2939,7 @@ function netBegin(a,b,pw,seed,D){D=D||5;
 }
 function netSkin(){
   const ov=document.getElementById('bt');if(!ov)return;
-  ov.querySelectorAll('.bt-ctl').forEach(c=>{const mine=NET.side===1?c.classList.contains('p1l'):c.classList.contains('p2l');if(!mine)c.style.visibility='hidden'});
+  ov.querySelectorAll('.bt-ctl').forEach(c=>{const mine=NET.side===1?c.classList.contains('p1l'):c.classList.contains('p2l');if(!mine)c.style.display='none';else{c.classList.add('solo');ov.insertBefore(c,ov.querySelector('.bt-help'))}});ov.classList.remove('land');
   ov.querySelectorAll('.pvtag').forEach(t=>{t.textContent=t.textContent.indexOf('1P')===0?'白（左）':'赤（右）'});
   const h=ov.querySelector('.bt-help');
   if(h)h.innerHTML=NET.side===1?'<b>つうしんたいせん</b>：あなたは<b>白（左）</b>。A D＝移動・W S＝上下ガード・F＝さばき・Q E R T Y U＝技・スペース＝必殺（画面のボタンでもOK）':'<b>つうしんたいせん</b>：あなたは<b>赤（右）</b>。←→＝移動・↑↓＝上下ガード・/＝さばき・J K L ; N M＝技・Enter＝必殺（画面のボタンでもOK）';
